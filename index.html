@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Procesos - Corte Láser y Doblez</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); }
+    .stat-card span { color: var(--muted); font-size: 0.85rem; }
+    .stat-card strong { display: block; font-size: 1.6rem; margin-top: 4px; }
+    .panel { background: var(--card); padding: 18px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 20px; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    input, select, button {
+      padding: 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.9rem;
+    }
+    button { background: var(--primary); border: none; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    .btn-export { background: var(--success); }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .btn-del { background: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 4px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .b-pendiente { background: #475569; }
+    .b-laser { background: #2563eb; }
+    .b-doblez { background: #d97706; }
+    .b-terminado { background: #059669; }
+    .filters { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      <span>Control de Producción: Láser & Doblez</span>
+      <button class="btn-export" onclick="exportarCSV()">Exportar CSV (Excel)</button>
+    </h1>
+
+    <div class="grid-stats">
+      <div class="stat-card"><span>Total Órdenes</span><strong id="st-total">0</strong></div>
+      <div class="stat-card"><span>En Corte Láser</span><strong id="st-laser">0</strong></div>
+      <div class="stat-card"><span>En Doblez</span><strong id="st-doblez">0</strong></div>
+      <div class="stat-card"><span>Terminadas</span><strong id="st-terminado">0</strong></div>
+    </div>
+
+    <div class="panel">
+      <form id="ordenForm">
+        <input type="text" id="ot" placeholder="N° Orden / Plano (ej. OT-104)" required />
+        <input type="text" id="cliente" placeholder="Cliente o Proyecto" required />
+        <select id="material" required>
+          <option value="">Material...</option>
+          <option>Acero Inox 304</option>
+          <option>Acero al Carbono (LAC)</option>
+          <option>Acero Galvanizado</option>
+          <option>Aluminio</option>
+        </select>
+        <input type="text" id="espesor" placeholder="Espesor (ej. 3mm / Cal 14)" required />
+        <input type="number" id="cantidad" placeholder="Cant. Piezas" min="1" required />
+        <select id="proceso">
+          <option value="Láser + Doblez">Láser + Doblez</option>
+          <option value="Solo Corte Láser">Solo Corte Láser</option>
+          <option value="Solo Doblez">Solo Doblez</option>
+        </select>
+        <input type="text" id="operador" placeholder="Operador asignado" />
+        <button type="submit">+ Registrar Orden</button>
+      </form>
+    </div>
+
+    <div class="panel" style="overflow-x:auto;">
+      <div class="filters">
+        <input type="text" id="buscar" placeholder="Buscar por OT, cliente o material..." oninput="render()" />
+        <select id="filtroEstado" onchange="render()">
+          <option value="TODOS">Todos los estados</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="En Corte Láser">En Corte Láser</option>
+          <option value="En Doblez">En Doblez</option>
+          <option value="Terminado">Terminado</option>
+        </select>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>OT / Plano</th>
+            <th>Cliente</th>
+            <th>Material / Espesor</th>
+            <th>Cant.</th>
+            <th>Ruta</th>
+            <th>Operador</th>
+            <th>Estado Actual</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tablaBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const ESTADOS = ["Pendiente", "En Corte Láser", "En Doblez", "Terminado"];
+    let ordenes = JSON.parse(localStorage.getItem("ordenes_metal")) || [];
+
+    const guardar = () => {
+      localStorage.setItem("ordenes_metal", JSON.stringify(ordenes));
+      render();
+    };
+
+    document.getElementById("ordenForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ruta = document.getElementById("proceso").value;
+      const estadoInicial = ruta === "Solo Doblez" ? "En Doblez" : "Pendiente";
+
+      ordenes.unshift({
+        id: Date.now(),
+        ot: document.getElementById("ot").value.trim(),
+        cliente: document.getElementById("cliente").value.trim(),
+        material: document.getElementById("material").value,
+        espesor: document.getElementById("espesor").value.trim(),
+        cantidad: Number(document.getElementById("cantidad").value),
+        ruta,
+        operador: document.getElementById("operador").value.trim() || "Sin asignar",
+        estado: estadoInicial,
+        fecha: new Date().toLocaleDateString("es-PE")
+      });
+      e.target.reset();
+      guardar();
+    });
+
+    function avanzarEstado(id) {
+      const item = ordenes.find(o => o.id === id);
+      if (!item) return;
+      if (item.ruta === "Solo Corte Láser" && item.estado === "En Corte Láser") {
+        item.estado = "Terminado";
+      } else {
+        const idx = ESTADOS.indexOf(item.estado);
+        if (idx < ESTADOS.length - 1) item.estado = ESTADOS[idx + 1];
+      }
+      guardar();
+    }
+
+    function eliminar(id) {
+      if (confirm("¿Eliminar esta orden de producción?")) {
+        ordenes = ordenes.filter(o => o.id !== id);
+        guardar();
+      }
+    }
+
+    function badgeClass(estado) {
+      if (estado === "En Corte Láser") return "b-laser";
+      if (estado === "En Doblez") return "b-doblez";
+      if (estado === "Terminado") return "b-terminado";
+      return "b-pendiente";
+    }
+
+    function render() {
+      const q = document.getElementById("buscar").value.toLowerCase();
+      const fEstado = document.getElementById("filtroEstado").value;
+
+      document.getElementById("st-total").textContent = ordenes.length;
+      document.getElementById("st-laser").textContent = ordenes.filter(o => o.estado === "En Corte Láser").length;
+      document.getElementById("st-doblez").textContent = ordenes.filter(o => o.estado === "En Doblez").length;
+      document.getElementById("st-terminado").textContent = ordenes.filter(o => o.estado === "Terminado").length;
+
+      const filtradas = ordenes.filter(o => {
+        const coincideTexto = [o.ot, o.cliente, o.material, o.operador].some(v => v.toLowerCase().includes(q));
+        const coincideEstado = fEstado === "TODOS" || o.estado === fEstado;
+        return coincideTexto && coincideEstado;
+      });
+
+      const tbody = document.getElementById("tablaBody");
+      tbody.innerHTML = filtradas.map(o => `
+        <tr>
+          <td><strong>${o.ot}</strong><br><small style="color:#94a3b8">${o.fecha}</small></td>
+          <td>${o.cliente}</td>
+          <td>${o.material} (${o.espesor})</td>
+          <td>${o.cantidad}</td>
+          <td>${o.ruta}</td>
+          <td>${o.operador}</td>
+          <td><span class="badge ${badgeClass(o.estado)}">${o.estado}</span></td>
+          <td>
+            ${o.estado !== "Terminado" ? `<button class="btn-sm" onclick="avanzarEstado(${o.id})">Avanzar →</button>` : ""}
+            <button class="btn-sm btn-del" onclick="eliminar(${o.id})">X</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function exportarCSV() {
+      const encabezados = ["Fecha,OT,Cliente,Material,Espesor,Cantidad,Ruta,Operador,Estado"];
+      const filas = ordenes.map(o =>
+        [o.fecha, o.ot, o.cliente, o.material, o.espesor, o.cantidad, o.ruta, o.operador, o.estado]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
+      );
+      const blob = new Blob(["\uFEFF" + encabezados.concat(filas).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `control_laser_doblez_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
