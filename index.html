@@ -1,220 +1,174 @@
+html
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Procesos - Corte Láser y Doblez</title>
+  <title>PROMEIN MES - Control Avanzado Láser & Doblez</title>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0b1120;
       --card: #1e293b;
+      --card-hover: #263349;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
       --success: #10b981;
       --warning: #f59e0b;
       --danger: #ef4444;
+      --purple: #8b5cf6;
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    h1 { font-size: 1.5rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
-    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .stat-card { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); }
-    .stat-card span { color: var(--muted); font-size: 0.85rem; }
-    .stat-card strong { display: block; font-size: 1.6rem; margin-top: 4px; }
-    .panel { background: var(--card); padding: 18px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 20px; }
-    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-    input, select, button {
-      padding: 10px; border-radius: 6px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font-size: 0.9rem;
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    /* Header & Toolbar */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+      background: var(--card); padding: 14px 18px; border-radius: 10px; border: 1px solid var(--border);
     }
-    button { background: var(--primary); border: none; font-weight: 600; cursor: pointer; }
+    header h1 { font-size: 1.3rem; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* KPIs */
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: var(--card); padding: 14px 16px; border-radius: 10px; border: 1px solid var(--border); }
+    .stat-card span { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card strong { display: block; font-size: 1.55rem; margin-top: 4px; }
+    .stat-card small { color: var(--muted); font-size: 0.75rem; }
+
+    /* Panels & Form */
+    .panel { background: var(--card); padding: 18px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px; }
+    .panel-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 12px 0; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
+    input, select, button, textarea {
+      padding: 9px 11px; border-radius: 6px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.88rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    button { background: var(--primary); border: none; font-weight: 600; cursor: pointer; transition: 0.15s; }
     button:hover { opacity: 0.9; }
-    .btn-export { background: var(--success); }
-    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
-    .btn-del { background: var(--danger); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .badge { padding: 4px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .btn-success { background: var(--success); }
+    .btn-warning { background: var(--warning); color: #000; }
+    .btn-danger { background: var(--danger); }
+    .btn-secondary { background: #334155; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
+    /* View Switcher & Filters */
+    .controls-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+    .filters input { min-width: 220px; }
+    .view-tabs { display: flex; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+    .view-tabs button { background: transparent; color: var(--muted); padding: 6px 12px; font-size: 0.82rem; }
+    .view-tabs button.active { background: var(--primary); color: #fff; }
+
+    /* Table View */
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+
+    /* Badges */
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; display: inline-block; }
     .b-pendiente { background: #475569; }
     .b-laser { background: #2563eb; }
     .b-doblez { background: #d97706; }
+    .b-calidad { background: #7c3aed; }
     .b-terminado { background: #059669; }
-    .filters { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+
+    .prio-Urgente { color: #f87171; font-weight: 700; }
+    .prio-Alta { color: #fbbf24; font-weight: 600; }
+    .prio-Normal { color: #94a3b8; }
+
+    .timer-box { font-family: monospace; font-size: 0.9rem; background: #0f172a; padding: 3px 7px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+    .timer-running { border-color: var(--success); color: var(--success); }
+
+    /* Kanban View */
+    .kanban-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; }
+    .kanban-col { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-height: 360px; }
+    .kanban-col h3 { font-size: 0.85rem; margin: 0 0 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+    .k-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 10px; }
+    .k-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .k-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+    .k-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; justify-content: center; align-items: center; z-index: 100; padding: 16px;
+    }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 100%; max-width: 520px; }
+    .modal h2 { margin-top: 0; font-size: 1.1rem; }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .modal-grid label { display: flex; flex-direction: column; font-size: 0.78rem; color: var(--muted); gap: 4px; }
+    .full-col { grid-column: 1 / -1; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>
-      <span>Control de Producción: Láser & Doblez</span>
-      <button class="btn-export" onclick="exportarCSV()">Exportar CSV (Excel)</button>
-    </h1>
+    <header>
+      <h1>PROMEIN MES · Control de Planta (Corte Láser & Doblez)</h1>
+      <div class="toolbar">
+        <button class="btn-success btn-sm" onclick="exportarCSV()">Exportar Excel (CSV)</button>
+        <button class="btn-secondary btn-sm" onclick="descargarRespaldo()">Guardar Respaldo JSON</button>
+        <button class="btn-secondary btn-sm" onclick="document.getElementById('fileImport').click()">Cargar Respaldo</button>
+        <input type="file" id="fileImport" accept=".json" style="display:none" onchange="importarRespaldo(event)" />
+      </div>
+    </header>
 
+    <!-- KPIs -->
     <div class="grid-stats">
-      <div class="stat-card"><span>Total Órdenes</span><strong id="st-total">0</strong></div>
-      <div class="stat-card"><span>En Corte Láser</span><strong id="st-laser">0</strong></div>
-      <div class="stat-card"><span>En Doblez</span><strong id="st-doblez">0</strong></div>
-      <div class="stat-card"><span>Terminadas</span><strong id="st-terminado">0</strong></div>
+      <div class="stat-card"><span>Órdenes Activas</span><strong id="st-activas">0</strong><small id="st-urgentes">0 urgentes</small></div>
+      <div class="stat-card"><span>En Corte Láser</span><strong id="st-laser" style="color:#60a5fa">0</strong><small id="st-pzs-laser">0 piezas</small></div>
+      <div class="stat-card"><span>En Doblez CNC</span><strong id="st-doblez" style="color:#fbbf24">0</strong><small id="st-golpes">0 golpes pendientes</small></div>
+      <div class="stat-card"><span>Control Calidad</span><strong id="st-calidad" style="color:#a78bfa">0</strong><small>Verificación dimensional</small></div>
+      <div class="stat-card"><span>Terminadas / Merma</span><strong id="st-terminado" style="color:#34d399">0</strong><small id="st-merma">0 pzs merma total</small></div>
     </div>
 
+    <!-- Formulario de Registro -->
     <div class="panel">
+      <div class="panel-title">Nueva Orden de Producción (OT)</div>
       <form id="ordenForm">
-        <input type="text" id="ot" placeholder="N° Orden / Plano (ej. OT-104)" required />
-        <input type="text" id="cliente" placeholder="Cliente o Proyecto" required />
+        <input type="text" id="ot" placeholder="N° OT / Plano (ej. OT-205)" required />
+        <input type="text" id="cliente" placeholder="Cliente / Obra" required />
         <select id="material" required>
           <option value="">Material...</option>
           <option>Acero Inox 304</option>
+          <option>Acero Inox 316</option>
           <option>Acero al Carbono (LAC)</option>
+          <option>Acero Laminado Frío (LAF)</option>
           <option>Acero Galvanizado</option>
           <option>Aluminio</option>
+          <option>Plancha Estriada</option>
         </select>
         <input type="text" id="espesor" placeholder="Espesor (ej. 3mm / Cal 14)" required />
         <input type="number" id="cantidad" placeholder="Cant. Piezas" min="1" required />
+        <input type="number" id="golpes" placeholder="Golpes/pieza (Doblez)" min="0" value="0" />
         <select id="proceso">
-          <option value="Láser + Doblez">Láser + Doblez</option>
-          <option value="Solo Corte Láser">Solo Corte Láser</option>
-          <option value="Solo Doblez">Solo Doblez</option>
+          <option value="Láser + Doblez">Ruta: Láser + Doblez</option>
+          <option value="Solo Corte Láser">Ruta: Solo Corte Láser</option>
+          <option value="Solo Doblez">Ruta: Solo Doblez</option>
         </select>
+        <select id="maquina">
+          <option value="Láser Fibra 1">Máq: Láser Fibra 1</option>
+          <option value="Láser Fibra 2">Máq: Láser Fibra 2</option>
+          <option value="Plegadora CNC 1">Máq: Plegadora CNC 1</option>
+          <option value="Plegadora CNC 2">Máq: Plegadora CNC 2</option>
+        </select>
+        <select id="prioridad">
+          <option value="Normal">Prioridad: Normal</option>
+          <option value="Alta">Prioridad: Alta</option>
+          <option value="Urgente">Prioridad: Urgente</option>
+        </select>
+        <input type="number" id="tiempoEst" placeholder="Tiempo Est. (min)" min="1" value="30" />
         <input type="text" id="operador" placeholder="Operador asignado" />
-        <button type="submit">+ Registrar Orden</button>
+        <input type="text" id="notas" placeholder="Notas técnicas (matriz, gas, etc.)" />
+        <button type="submit">+ Crear Orden</button>
       </form>
     </div>
 
-    <div class="panel" style="overflow-x:auto;">
-      <div class="filters">
-        <input type="text" id="buscar" placeholder="Buscar por OT, cliente o material..." oninput="render()" />
-        <select id="filtroEstado" onchange="render()">
-          <option value="TODOS">Todos los estados</option>
-          <option value="Pendiente">Pendiente</option>
-          <option value="En Corte Láser">En Corte Láser</option>
-          <option value="En Doblez">En Doblez</option>
-          <option value="Terminado">Terminado</option>
-        </select>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>OT / Plano</th>
-            <th>Cliente</th>
-            <th>Material / Espesor</th>
-            <th>Cant.</th>
-            <th>Ruta</th>
-            <th>Operador</th>
-            <th>Estado Actual</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="tablaBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    const ESTADOS = ["Pendiente", "En Corte Láser", "En Doblez", "Terminado"];
-    let ordenes = JSON.parse(localStorage.getItem("ordenes_metal")) || [];
-
-    const guardar = () => {
-      localStorage.setItem("ordenes_metal", JSON.stringify(ordenes));
-      render();
-    };
-
-    document.getElementById("ordenForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const ruta = document.getElementById("proceso").value;
-      const estadoInicial = ruta === "Solo Doblez" ? "En Doblez" : "Pendiente";
-
-      ordenes.unshift({
-        id: Date.now(),
-        ot: document.getElementById("ot").value.trim(),
-        cliente: document.getElementById("cliente").value.trim(),
-        material: document.getElementById("material").value,
-        espesor: document.getElementById("espesor").value.trim(),
-        cantidad: Number(document.getElementById("cantidad").value),
-        ruta,
-        operador: document.getElementById("operador").value.trim() || "Sin asignar",
-        estado: estadoInicial,
-        fecha: new Date().toLocaleDateString("es-PE")
-      });
-      e.target.reset();
-      guardar();
-    });
-
-    function avanzarEstado(id) {
-      const item = ordenes.find(o => o.id === id);
-      if (!item) return;
-      if (item.ruta === "Solo Corte Láser" && item.estado === "En Corte Láser") {
-        item.estado = "Terminado";
-      } else {
-        const idx = ESTADOS.indexOf(item.estado);
-        if (idx < ESTADOS.length - 1) item.estado = ESTADOS[idx + 1];
-      }
-      guardar();
-    }
-
-    function eliminar(id) {
-      if (confirm("¿Eliminar esta orden de producción?")) {
-        ordenes = ordenes.filter(o => o.id !== id);
-        guardar();
-      }
-    }
-
-    function badgeClass(estado) {
-      if (estado === "En Corte Láser") return "b-laser";
-      if (estado === "En Doblez") return "b-doblez";
-      if (estado === "Terminado") return "b-terminado";
-      return "b-pendiente";
-    }
-
-    function render() {
-      const q = document.getElementById("buscar").value.toLowerCase();
-      const fEstado = document.getElementById("filtroEstado").value;
-
-      document.getElementById("st-total").textContent = ordenes.length;
-      document.getElementById("st-laser").textContent = ordenes.filter(o => o.estado === "En Corte Láser").length;
-      document.getElementById("st-doblez").textContent = ordenes.filter(o => o.estado === "En Doblez").length;
-      document.getElementById("st-terminado").textContent = ordenes.filter(o => o.estado === "Terminado").length;
-
-      const filtradas = ordenes.filter(o => {
-        const coincideTexto = [o.ot, o.cliente, o.material, o.operador].some(v => v.toLowerCase().includes(q));
-        const coincideEstado = fEstado === "TODOS" || o.estado === fEstado;
-        return coincideTexto && coincideEstado;
-      });
-
-      const tbody = document.getElementById("tablaBody");
-      tbody.innerHTML = filtradas.map(o => `
-        <tr>
-          <td><strong>${o.ot}</strong><br><small style="color:#94a3b8">${o.fecha}</small></td>
-          <td>${o.cliente}</td>
-          <td>${o.material} (${o.espesor})</td>
-          <td>${o.cantidad}</td>
-          <td>${o.ruta}</td>
-          <td>${o.operador}</td>
-          <td><span class="badge ${badgeClass(o.estado)}">${o.estado}</span></td>
-          <td>
-            ${o.estado !== "Terminado" ? `<button class="btn-sm" onclick="avanzarEstado(${o.id})">Avanzar →</button>` : ""}
-            <button class="btn-sm btn-del" onclick="eliminar(${o.id})">X</button>
-          </td>
-        </tr>
-      `).join("");
-    }
-
-    function exportarCSV() {
-      const encabezados = ["Fecha,OT,Cliente,Material,Espesor,Cantidad,Ruta,Operador,Estado"];
-      const filas = ordenes.map(o =>
-        [o.fecha, o.ot, o.cliente, o.material, o.espesor, o.cantidad, o.ruta, o.operador, o.estado]
-          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
-      );
-      const blob = new Blob(["\uFEFF" + encabezados.concat(filas).join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `control_laser_doblez_${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-    }
-
-    render();
-  </script>
-</body>
-</html>
+    <!-- Controles y Vistas -->
+    <div class="panel">
+      <div class="controls-bar">
